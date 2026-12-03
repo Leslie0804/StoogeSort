@@ -70,6 +70,13 @@ namespace StoogeSort
 
             ActualizarEtiquetaVelocidad();
             ReiniciarContadores();
+
+            // Benchmark: por defecto se marcan los tamaños del 10 al 500
+            // (posiciones 0 a 5 de la lista; la 6 es 1000).
+            for (int k = 0; k <= 5; k++)
+            {
+                clbTamanos.SetItemChecked(k, true);
+            }
         }
 
         // ==========================================================
@@ -259,13 +266,15 @@ namespace StoogeSort
 
         private void Form1_FormClosing(object? sender, FormClosingEventArgs e)
         {
-            // Si se está ordenando, no cerramos todavía: primero cancelamos
-            // la animación y la ventana se cierra cuando esta termina (ver btnIniciar_Click).
-            if (ordenando)
+            // Si se está ordenando o corriendo el benchmark, no cerramos todavía:
+            // primero cancelamos y la ventana se cierra cuando la tarea termina
+            // (ver los bloques "finally" de btnIniciar_Click y btnEjecutarBenchmark_Click).
+            if (ordenando || ejecutandoBenchmark)
             {
                 e.Cancel = true;
                 cerrarAlTerminar = true;
                 cts?.Cancel();
+                ctsBenchmark?.Cancel();
             }
         }
 
@@ -534,6 +543,250 @@ namespace StoogeSort
                     g.DrawString(texto, fuenteChica, Brushes.Black, x, yBarra - tamanoVertical.Height, formatoVertical);
                 }
             }
+        }
+
+        // ==========================================================
+        //  PESTAÑA BENCHMARK
+        // ==========================================================
+
+        /// <summary>
+        /// Describe un algoritmo del benchmark: su nombre, el método que ordena,
+        /// su complejidad teórica y si cuenta escrituras (Merge Sort) en vez de intercambios.
+        /// </summary>
+        private sealed record AlgoritmoBenchmark(string Nombre, Action<int[], Contadores> Ordenar,
+            string Complejidad, bool CuentaEscrituras);
+
+        /// <summary>
+        /// Mensaje que el benchmark (en segundo plano) envía a la ventana:
+        /// cuántas mediciones lleva, un texto y, si ya terminó una, la fila de resultados.
+        /// </summary>
+        private sealed record AvanceBenchmark(int Hechas, string Texto, object[]? Fila, bool Correcto);
+
+        // Semilla fija: los datos aleatorios son siempre los mismos y los resultados se pueden repetir.
+        private const int SemillaBenchmark = 12345;
+
+        // Los datos aleatorios del benchmark van de 1 a este valor.
+        private const int ValorMaximoBenchmark = 1000;
+
+        private CancellationTokenSource? ctsBenchmark;
+        private bool ejecutandoBenchmark;
+        private int totalMediciones; // combinaciones algoritmo × n × tipo de datos
+
+        private async void btnEjecutarBenchmark_Click(object? sender, EventArgs e)
+        {
+            // 1) Leemos las opciones elegidas (esto se hace en el hilo de la ventana).
+            List<AlgoritmoBenchmark> algoritmos = new List<AlgoritmoBenchmark>();
+            if (chkStooge.Checked)
+                algoritmos.Add(new AlgoritmoBenchmark("Stooge Sort", AlgoritmosOrdenamiento.StoogeSort, "Θ(n^2.71)", false));
+            if (chkBubble.Checked)
+                algoritmos.Add(new AlgoritmoBenchmark("Bubble Sort", AlgoritmosOrdenamiento.BubbleSort, "O(n²)", false));
+            if (chkMerge.Checked)
+                algoritmos.Add(new AlgoritmoBenchmark("Merge Sort", AlgoritmosOrdenamiento.MergeSort, "O(n log n)", true));
+            if (chkQuick.Checked)
+                algoritmos.Add(new AlgoritmoBenchmark("Quick Sort", AlgoritmosOrdenamiento.QuickSort,
+                    "O(n log n) en promedio, O(n²) en el peor caso", false));
+
+            List<int> tamanos = new List<int>();
+            foreach (object elemento in clbTamanos.CheckedItems)
+            {
+                tamanos.Add(int.Parse(elemento.ToString()!));
+            }
+
+            List<string> tipos = new List<string>();
+            if (chkOrdenado.Checked) tipos.Add("Ordenado");
+            if (chkAleatorio.Checked) tipos.Add("Aleatorio");
+            if (chkInverso.Checked) tipos.Add("Inverso");
+
+            if (algoritmos.Count == 0 || tamanos.Count == 0 || tipos.Count == 0)
+            {
+                MessageBox.Show("Elige al menos un algoritmo, un tamaño de n y un tipo de datos.",
+                    "Benchmark", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            int repeticiones = (int)nudRepeticiones.Value;
+
+            // 2) Preparamos la ventana.
+            dgvResultados.Rows.Clear();
+            totalMediciones = algoritmos.Count * tamanos.Count * tipos.Count;
+            pbProgreso.Minimum = 0;
+            pbProgreso.Maximum = totalMediciones;
+            pbProgreso.Value = 0;
+            CambiarModoBenchmark(true);
+
+            ctsBenchmark = new CancellationTokenSource();
+            CancellationToken token = ctsBenchmark.Token;
+
+            // Progress<T> se encarga de llevar los avisos del segundo plano al hilo de la ventana.
+            Progress<AvanceBenchmark> progreso = new Progress<AvanceBenchmark>(MostrarAvanceBenchmark);
+
+            // 3) Ejecutamos en segundo plano (Task.Run) para que la ventana no se congele.
+            try
+            {
+                await Task.Run(() => EjecutarBenchmark(algoritmos, tamanos, tipos, repeticiones, progreso, token), token);
+                lblProgreso.Text = $"Benchmark terminado: {totalMediciones} mediciones.";
+            }
+            catch (OperationCanceledException)
+            {
+                lblProgreso.Text = "Benchmark cancelado. Se conservan los resultados ya calculados.";
+            }
+            finally
+            {
+                ctsBenchmark.Dispose();
+                ctsBenchmark = null;
+                CambiarModoBenchmark(false);
+
+                if (cerrarAlTerminar)
+                {
+                    Close(); // el usuario había pedido cerrar la ventana
+                }
+            }
+        }
+
+        private void btnCancelarBenchmark_Click(object? sender, EventArgs e)
+        {
+            // Pide la cancelación; se detiene al terminar la ejecución en curso.
+            ctsBenchmark?.Cancel();
+        }
+
+        /// <summary>
+        /// Activa o desactiva los controles del benchmark.
+        /// </summary>
+        private void CambiarModoBenchmark(bool activo)
+        {
+            ejecutandoBenchmark = activo;
+            grpAlgoritmos.Enabled = !activo;
+            grpTamanos.Enabled = !activo;
+            grpTiposDatos.Enabled = !activo;
+            grpRepeticiones.Enabled = !activo;
+            btnEjecutarBenchmark.Enabled = !activo;
+            btnCancelarBenchmark.Enabled = activo;
+        }
+
+        /// <summary>
+        /// Se ejecuta en el hilo de la ventana cada vez que el benchmark avisa un avance.
+        /// </summary>
+        private void MostrarAvanceBenchmark(AvanceBenchmark avance)
+        {
+            pbProgreso.Value = Math.Min(avance.Hechas, pbProgreso.Maximum);
+            lblProgreso.Text = $"{avance.Texto}  ({avance.Hechas} de {totalMediciones})";
+
+            if (avance.Fila != null)
+            {
+                int indice = dgvResultados.Rows.Add(avance.Fila);
+                if (!avance.Correcto)
+                {
+                    // Si el arreglo no quedó ordenado, la fila se marca en rojo.
+                    dgvResultados.Rows[indice].DefaultCellStyle.BackColor = Color.MistyRose;
+                }
+            }
+        }
+
+        /// <summary>
+        /// El benchmark completo. Corre en segundo plano: aquí NO se tocan controles,
+        /// solo se envían avisos con "progreso".
+        /// </summary>
+        private static void EjecutarBenchmark(List<AlgoritmoBenchmark> algoritmos, List<int> tamanos, List<string> tipos,
+            int repeticiones, IProgress<AvanceBenchmark> progreso, CancellationToken token)
+        {
+            // Calentamiento: cada algoritmo se ejecuta una vez sin medir, para que la
+            // compilación JIT (la primera vez que corre un método) no altere el primer resultado.
+            progreso.Report(new AvanceBenchmark(0, "Calentamiento (no se mide)…", null, true));
+            int[] datosCalentamiento = CrearDatosBenchmark(100, "Aleatorio");
+            foreach (AlgoritmoBenchmark algoritmo in algoritmos)
+            {
+                algoritmo.Ordenar((int[])datosCalentamiento.Clone(), new Contadores());
+            }
+
+            int hechas = 0;
+            foreach (int n in tamanos)
+            {
+                foreach (string tipo in tipos)
+                {
+                    // El mismo arreglo original para todos los algoritmos de esta combinación.
+                    int[] original = CrearDatosBenchmark(n, tipo);
+
+                    foreach (AlgoritmoBenchmark algoritmo in algoritmos)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        progreso.Report(new AvanceBenchmark(hechas, $"Midiendo {algoritmo.Nombre}, n = {n}, {tipo}…", null, true));
+
+                        double tiempoTotalMs = 0;
+                        Contadores contadores = new Contadores();
+                        bool correcto = true;
+
+                        for (int r = 0; r < repeticiones; r++)
+                        {
+                            token.ThrowIfCancellationRequested();
+
+                            // Cada repetición ordena una COPIA del arreglo original.
+                            int[] copia = (int[])original.Clone();
+                            contadores = new Contadores();
+
+                            Stopwatch reloj = Stopwatch.StartNew();
+                            algoritmo.Ordenar(copia, contadores);
+                            reloj.Stop();
+                            tiempoTotalMs += reloj.Elapsed.TotalMilliseconds;
+
+                            // Verificamos que el arreglo quedó ordenado.
+                            if (!AlgoritmosOrdenamiento.EstaOrdenado(copia))
+                            {
+                                correcto = false;
+                            }
+                        }
+
+                        hechas++;
+
+                        // Como los datos son iguales en cada repetición, los contadores también:
+                        // se muestran los de la última. El tiempo es el promedio.
+                        double promedioMs = tiempoTotalMs / repeticiones;
+                        string intercambios = contadores.Intercambios.ToString("N0");
+                        if (algoritmo.CuentaEscrituras)
+                        {
+                            intercambios += " (escrituras)";
+                        }
+
+                        object[] fila =
+                        {
+                            correcto ? algoritmo.Nombre : algoritmo.Nombre + " — ERROR: no quedó ordenado",
+                            n,
+                            tipo,
+                            promedioMs.ToString("F3"),
+                            contadores.Comparaciones.ToString("N0"),
+                            intercambios,
+                            algoritmo.Complejidad
+                        };
+                        progreso.Report(new AvanceBenchmark(hechas, $"Terminado {algoritmo.Nombre}, n = {n}, {tipo}", fila, correcto));
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Crea los datos de prueba del benchmark según el tipo.
+        /// </summary>
+        private static int[] CrearDatosBenchmark(int n, string tipo)
+        {
+            int[] a = new int[n];
+
+            if (tipo == "Ordenado")
+            {
+                // 1, 2, 3, ..., n (mejor caso)
+                for (int k = 0; k < n; k++) a[k] = k + 1;
+            }
+            else if (tipo == "Inverso")
+            {
+                // n, n-1, ..., 1 (peor caso)
+                for (int k = 0; k < n; k++) a[k] = n - k;
+            }
+            else
+            {
+                // Aleatorio con semilla fija: siempre salen los mismos números.
+                Random azarFijo = new Random(SemillaBenchmark);
+                for (int k = 0; k < n; k++) a[k] = azarFijo.Next(1, ValorMaximoBenchmark + 1);
+            }
+
+            return a;
         }
     }
 }

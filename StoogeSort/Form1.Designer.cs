@@ -71,6 +71,33 @@
             trkVelocidad = new TrackBar();
             lblVelocidad = new Label();
             tabBenchmark = new TabPage();
+            dgvResultados = new DataGridView();
+            colAlgoritmo = new DataGridViewTextBoxColumn();
+            colN = new DataGridViewTextBoxColumn();
+            colTipoDatos = new DataGridViewTextBoxColumn();
+            colTiempo = new DataGridViewTextBoxColumn();
+            colComparaciones = new DataGridViewTextBoxColumn();
+            colIntercambios = new DataGridViewTextBoxColumn();
+            colComplejidad = new DataGridViewTextBoxColumn();
+            pnlBenchOpciones = new Panel();
+            pbProgreso = new ProgressBar();
+            lblProgreso = new Label();
+            btnCancelarBenchmark = new Button();
+            btnEjecutarBenchmark = new Button();
+            grpRepeticiones = new GroupBox();
+            nudRepeticiones = new NumericUpDown();
+            grpTiposDatos = new GroupBox();
+            chkInverso = new CheckBox();
+            chkAleatorio = new CheckBox();
+            chkOrdenado = new CheckBox();
+            grpTamanos = new GroupBox();
+            lblAvisoTamanos = new Label();
+            clbTamanos = new CheckedListBox();
+            grpAlgoritmos = new GroupBox();
+            chkQuick = new CheckBox();
+            chkMerge = new CheckBox();
+            chkBubble = new CheckBox();
+            chkStooge = new CheckBox();
             tabPrincipal.SuspendLayout();
             tabVisualizacion.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)picBarras).BeginInit();
@@ -81,6 +108,14 @@
             grpOpciones.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)nudElementos).BeginInit();
             ((System.ComponentModel.ISupportInitialize)trkVelocidad).BeginInit();
+            tabBenchmark.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)dgvResultados).BeginInit();
+            pnlBenchOpciones.SuspendLayout();
+            grpRepeticiones.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)nudRepeticiones).BeginInit();
+            grpTiposDatos.SuspendLayout();
+            grpTamanos.SuspendLayout();
+            grpAlgoritmos.SuspendLayout();
             SuspendLayout();
             //
             // tabPrincipal
@@ -520,6 +555,8 @@
             //
             // tabBenchmark
             //
+            tabBenchmark.Controls.Add(dgvResultados);
+            tabBenchmark.Controls.Add(pnlBenchOpciones);
             tabBenchmark.Location = new Point(4, 24);
             tabBenchmark.Name = "tabBenchmark";
             tabBenchmark.Padding = new Padding(3);
@@ -527,6 +564,282 @@
             tabBenchmark.TabIndex = 1;
             tabBenchmark.Text = "Benchmark";
             tabBenchmark.UseVisualStyleBackColor = true;
+            //
+            // dgvResultados
+            //
+            dgvResultados.AllowUserToAddRows = false;
+            dgvResultados.AllowUserToDeleteRows = false;
+            dgvResultados.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgvResultados.BackgroundColor = Color.White;
+            dgvResultados.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dgvResultados.Columns.AddRange(new DataGridViewColumn[] { colAlgoritmo, colN, colTipoDatos, colTiempo, colComparaciones, colIntercambios, colComplejidad });
+            dgvResultados.Dock = DockStyle.Fill;
+            dgvResultados.Location = new Point(3, 247);
+            dgvResultados.Name = "dgvResultados";
+            dgvResultados.ReadOnly = true;
+            dgvResultados.RowHeadersVisible = false;
+            dgvResultados.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvResultados.Size = new Size(1170, 433);
+            dgvResultados.TabIndex = 1;
+            //
+            // colAlgoritmo
+            //
+            colAlgoritmo.FillWeight = 120F;
+            colAlgoritmo.HeaderText = "Algoritmo";
+            colAlgoritmo.Name = "colAlgoritmo";
+            colAlgoritmo.ReadOnly = true;
+            //
+            // colN
+            //
+            colN.FillWeight = 50F;
+            colN.HeaderText = "n";
+            colN.Name = "colN";
+            colN.ReadOnly = true;
+            //
+            // colTipoDatos
+            //
+            colTipoDatos.HeaderText = "Tipo de datos";
+            colTipoDatos.Name = "colTipoDatos";
+            colTipoDatos.ReadOnly = true;
+            //
+            // colTiempo
+            //
+            colTiempo.HeaderText = "Tiempo promedio (ms)";
+            colTiempo.Name = "colTiempo";
+            colTiempo.ReadOnly = true;
+            //
+            // colComparaciones
+            //
+            colComparaciones.HeaderText = "Comparaciones";
+            colComparaciones.Name = "colComparaciones";
+            colComparaciones.ReadOnly = true;
+            //
+            // colIntercambios
+            //
+            colIntercambios.FillWeight = 120F;
+            colIntercambios.HeaderText = "Intercambios / escrituras";
+            colIntercambios.Name = "colIntercambios";
+            colIntercambios.ReadOnly = true;
+            //
+            // colComplejidad
+            //
+            colComplejidad.FillWeight = 150F;
+            colComplejidad.HeaderText = "Complejidad teórica";
+            colComplejidad.Name = "colComplejidad";
+            colComplejidad.ReadOnly = true;
+            //
+            // pnlBenchOpciones
+            //
+            pnlBenchOpciones.Controls.Add(pbProgreso);
+            pnlBenchOpciones.Controls.Add(lblProgreso);
+            pnlBenchOpciones.Controls.Add(btnCancelarBenchmark);
+            pnlBenchOpciones.Controls.Add(btnEjecutarBenchmark);
+            pnlBenchOpciones.Controls.Add(grpRepeticiones);
+            pnlBenchOpciones.Controls.Add(grpTiposDatos);
+            pnlBenchOpciones.Controls.Add(grpTamanos);
+            pnlBenchOpciones.Controls.Add(grpAlgoritmos);
+            pnlBenchOpciones.Dock = DockStyle.Top;
+            pnlBenchOpciones.Location = new Point(3, 3);
+            pnlBenchOpciones.Name = "pnlBenchOpciones";
+            pnlBenchOpciones.Size = new Size(1170, 244);
+            pnlBenchOpciones.TabIndex = 0;
+            //
+            // pbProgreso
+            //
+            pbProgreso.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            pbProgreso.Location = new Point(6, 212);
+            pbProgreso.Name = "pbProgreso";
+            pbProgreso.Size = new Size(1158, 23);
+            pbProgreso.TabIndex = 7;
+            //
+            // lblProgreso
+            //
+            lblProgreso.AutoSize = true;
+            lblProgreso.Location = new Point(6, 192);
+            lblProgreso.Name = "lblProgreso";
+            lblProgreso.Size = new Size(116, 15);
+            lblProgreso.TabIndex = 6;
+            lblProgreso.Text = "Listo para ejecutar.";
+            //
+            // btnCancelarBenchmark
+            //
+            btnCancelarBenchmark.Enabled = false;
+            btnCancelarBenchmark.Location = new Point(836, 118);
+            btnCancelarBenchmark.Name = "btnCancelarBenchmark";
+            btnCancelarBenchmark.Size = new Size(170, 36);
+            btnCancelarBenchmark.TabIndex = 5;
+            btnCancelarBenchmark.Text = "Cancelar";
+            btnCancelarBenchmark.UseVisualStyleBackColor = true;
+            btnCancelarBenchmark.Click += btnCancelarBenchmark_Click;
+            //
+            // btnEjecutarBenchmark
+            //
+            btnEjecutarBenchmark.Location = new Point(836, 76);
+            btnEjecutarBenchmark.Name = "btnEjecutarBenchmark";
+            btnEjecutarBenchmark.Size = new Size(170, 36);
+            btnEjecutarBenchmark.TabIndex = 4;
+            btnEjecutarBenchmark.Text = "Ejecutar benchmark";
+            btnEjecutarBenchmark.UseVisualStyleBackColor = true;
+            btnEjecutarBenchmark.Click += btnEjecutarBenchmark_Click;
+            //
+            // grpRepeticiones
+            //
+            grpRepeticiones.Controls.Add(nudRepeticiones);
+            grpRepeticiones.Location = new Point(836, 6);
+            grpRepeticiones.Name = "grpRepeticiones";
+            grpRepeticiones.Size = new Size(170, 60);
+            grpRepeticiones.TabIndex = 3;
+            grpRepeticiones.TabStop = false;
+            grpRepeticiones.Text = "Repeticiones";
+            //
+            // nudRepeticiones
+            //
+            nudRepeticiones.Location = new Point(12, 24);
+            nudRepeticiones.Maximum = new decimal(new int[] { 10, 0, 0, 0 });
+            nudRepeticiones.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
+            nudRepeticiones.Name = "nudRepeticiones";
+            nudRepeticiones.Size = new Size(146, 23);
+            nudRepeticiones.TabIndex = 0;
+            nudRepeticiones.Value = new decimal(new int[] { 3, 0, 0, 0 });
+            //
+            // grpTiposDatos
+            //
+            grpTiposDatos.Controls.Add(chkInverso);
+            grpTiposDatos.Controls.Add(chkAleatorio);
+            grpTiposDatos.Controls.Add(chkOrdenado);
+            grpTiposDatos.Location = new Point(600, 6);
+            grpTiposDatos.Name = "grpTiposDatos";
+            grpTiposDatos.Size = new Size(220, 120);
+            grpTiposDatos.TabIndex = 2;
+            grpTiposDatos.TabStop = false;
+            grpTiposDatos.Text = "Tipos de datos";
+            //
+            // chkInverso
+            //
+            chkInverso.AutoSize = true;
+            chkInverso.Checked = true;
+            chkInverso.CheckState = CheckState.Checked;
+            chkInverso.Location = new Point(12, 84);
+            chkInverso.Name = "chkInverso";
+            chkInverso.Size = new Size(128, 19);
+            chkInverso.TabIndex = 2;
+            chkInverso.Text = "Inverso (peor caso)";
+            chkInverso.UseVisualStyleBackColor = true;
+            //
+            // chkAleatorio
+            //
+            chkAleatorio.AutoSize = true;
+            chkAleatorio.Checked = true;
+            chkAleatorio.CheckState = CheckState.Checked;
+            chkAleatorio.Location = new Point(12, 56);
+            chkAleatorio.Name = "chkAleatorio";
+            chkAleatorio.Size = new Size(166, 19);
+            chkAleatorio.TabIndex = 1;
+            chkAleatorio.Text = "Aleatorio (caso promedio)";
+            chkAleatorio.UseVisualStyleBackColor = true;
+            //
+            // chkOrdenado
+            //
+            chkOrdenado.AutoSize = true;
+            chkOrdenado.Checked = true;
+            chkOrdenado.CheckState = CheckState.Checked;
+            chkOrdenado.Location = new Point(12, 28);
+            chkOrdenado.Name = "chkOrdenado";
+            chkOrdenado.Size = new Size(150, 19);
+            chkOrdenado.TabIndex = 0;
+            chkOrdenado.Text = "Ordenado (mejor caso)";
+            chkOrdenado.UseVisualStyleBackColor = true;
+            //
+            // grpTamanos
+            //
+            grpTamanos.Controls.Add(lblAvisoTamanos);
+            grpTamanos.Controls.Add(clbTamanos);
+            grpTamanos.Location = new Point(250, 6);
+            grpTamanos.Name = "grpTamanos";
+            grpTamanos.Size = new Size(334, 180);
+            grpTamanos.TabIndex = 1;
+            grpTamanos.TabStop = false;
+            grpTamanos.Text = "Tamaños de n";
+            //
+            // lblAvisoTamanos
+            //
+            lblAvisoTamanos.ForeColor = Color.DarkRed;
+            lblAvisoTamanos.Location = new Point(130, 24);
+            lblAvisoTamanos.Name = "lblAvisoTamanos";
+            lblAvisoTamanos.Size = new Size(192, 80);
+            lblAvisoTamanos.TabIndex = 1;
+            lblAvisoTamanos.Text = "Aviso: Stooge Sort con 1000 elementos puede tardar varios segundos.";
+            //
+            // clbTamanos
+            //
+            clbTamanos.CheckOnClick = true;
+            clbTamanos.FormattingEnabled = true;
+            clbTamanos.Items.AddRange(new object[] { "10", "20", "50", "100", "200", "500", "1000" });
+            clbTamanos.Location = new Point(12, 24);
+            clbTamanos.Name = "clbTamanos";
+            clbTamanos.Size = new Size(106, 130);
+            clbTamanos.TabIndex = 0;
+            //
+            // grpAlgoritmos
+            //
+            grpAlgoritmos.Controls.Add(chkQuick);
+            grpAlgoritmos.Controls.Add(chkMerge);
+            grpAlgoritmos.Controls.Add(chkBubble);
+            grpAlgoritmos.Controls.Add(chkStooge);
+            grpAlgoritmos.Location = new Point(6, 6);
+            grpAlgoritmos.Name = "grpAlgoritmos";
+            grpAlgoritmos.Size = new Size(228, 150);
+            grpAlgoritmos.TabIndex = 0;
+            grpAlgoritmos.TabStop = false;
+            grpAlgoritmos.Text = "Algoritmos";
+            //
+            // chkQuick
+            //
+            chkQuick.AutoSize = true;
+            chkQuick.Checked = true;
+            chkQuick.CheckState = CheckState.Checked;
+            chkQuick.Location = new Point(12, 112);
+            chkQuick.Name = "chkQuick";
+            chkQuick.Size = new Size(170, 19);
+            chkQuick.TabIndex = 3;
+            chkQuick.Text = "Quick Sort (pivote central)";
+            chkQuick.UseVisualStyleBackColor = true;
+            //
+            // chkMerge
+            //
+            chkMerge.AutoSize = true;
+            chkMerge.Checked = true;
+            chkMerge.CheckState = CheckState.Checked;
+            chkMerge.Location = new Point(12, 84);
+            chkMerge.Name = "chkMerge";
+            chkMerge.Size = new Size(88, 19);
+            chkMerge.TabIndex = 2;
+            chkMerge.Text = "Merge Sort";
+            chkMerge.UseVisualStyleBackColor = true;
+            //
+            // chkBubble
+            //
+            chkBubble.AutoSize = true;
+            chkBubble.Checked = true;
+            chkBubble.CheckState = CheckState.Checked;
+            chkBubble.Location = new Point(12, 56);
+            chkBubble.Name = "chkBubble";
+            chkBubble.Size = new Size(89, 19);
+            chkBubble.TabIndex = 1;
+            chkBubble.Text = "Bubble Sort";
+            chkBubble.UseVisualStyleBackColor = true;
+            //
+            // chkStooge
+            //
+            chkStooge.AutoSize = true;
+            chkStooge.Checked = true;
+            chkStooge.CheckState = CheckState.Checked;
+            chkStooge.Location = new Point(12, 28);
+            chkStooge.Name = "chkStooge";
+            chkStooge.Size = new Size(90, 19);
+            chkStooge.TabIndex = 0;
+            chkStooge.Text = "Stooge Sort";
+            chkStooge.UseVisualStyleBackColor = true;
             //
             // Form1
             //
@@ -552,6 +865,17 @@
             grpOpciones.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)nudElementos).EndInit();
             ((System.ComponentModel.ISupportInitialize)trkVelocidad).EndInit();
+            tabBenchmark.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)dgvResultados).EndInit();
+            pnlBenchOpciones.ResumeLayout(false);
+            pnlBenchOpciones.PerformLayout();
+            grpRepeticiones.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)nudRepeticiones).EndInit();
+            grpTiposDatos.ResumeLayout(false);
+            grpTiposDatos.PerformLayout();
+            grpTamanos.ResumeLayout(false);
+            grpAlgoritmos.ResumeLayout(false);
+            grpAlgoritmos.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -599,5 +923,32 @@
         private Label lblProfundidad;
         private Label lblTiempo;
         private Label lblEstado;
+        private Panel pnlBenchOpciones;
+        private GroupBox grpAlgoritmos;
+        private CheckBox chkStooge;
+        private CheckBox chkBubble;
+        private CheckBox chkMerge;
+        private CheckBox chkQuick;
+        private GroupBox grpTamanos;
+        private CheckedListBox clbTamanos;
+        private Label lblAvisoTamanos;
+        private GroupBox grpTiposDatos;
+        private CheckBox chkOrdenado;
+        private CheckBox chkAleatorio;
+        private CheckBox chkInverso;
+        private GroupBox grpRepeticiones;
+        private NumericUpDown nudRepeticiones;
+        private Button btnEjecutarBenchmark;
+        private Button btnCancelarBenchmark;
+        private Label lblProgreso;
+        private ProgressBar pbProgreso;
+        private DataGridView dgvResultados;
+        private DataGridViewTextBoxColumn colAlgoritmo;
+        private DataGridViewTextBoxColumn colN;
+        private DataGridViewTextBoxColumn colTipoDatos;
+        private DataGridViewTextBoxColumn colTiempo;
+        private DataGridViewTextBoxColumn colComparaciones;
+        private DataGridViewTextBoxColumn colIntercambios;
+        private DataGridViewTextBoxColumn colComplejidad;
     }
 }
